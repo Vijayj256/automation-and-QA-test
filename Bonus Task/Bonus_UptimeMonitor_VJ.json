@@ -1,0 +1,324 @@
+{
+  "name": "Bonus_UptimeMonitor_VJ",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "69101316-22a5-41b8-8032-d48b4ef12efc",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nconst statusCode = item.json.statusCode ?? 200;\nconst responseTime = item.json.$response?.responseTime ?? 0;\nconst isDown = statusCode !== 200;\nconst isSlow = responseTime > 3000;\n\nreturn [{\n  json: {\n    statusCode,\n    responseTime,\n    isDown,\n    isSlow,\n    checkedAt: new Date().toISOString(),\n    url: \"https://demo.realworld.show\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        0
+      ],
+      "id": "2d0e795c-0de9-4f9b-a472-26783a8fe869",
+      "name": "Check Status"
+    },
+    {
+      "parameters": {
+        "url": " https://demo.realworld.show",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6980e15f-a13a-4878-8e32-3648086d9103",
+      "name": "Ping Conduit App",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "93cdf0bc-5740-48d7-bdbe-330b635d4dbf",
+              "leftValue": "={{ $json.isDown }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        576,
+        0
+      ],
+      "id": "cf74e792-c702-4373-97d0-c780ccf9f8d8",
+      "name": "Is Site Down"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1511218427916714016/Sq25SLTgJluENRb2xXuxGJxDMzMf_kPBGlZb1UI3I85BPMayEI8SrMPDYu7UGYDAQyDY",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "=🚨 ALERT! Conduit app is DOWN! Status: {{ $json.statusCode }} | Checked at: {{ $json.checkedAt }} | URL: {{ $json.url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        784,
+        -64
+      ],
+      "id": "34dd389c-2707-4739-ae9b-789cb0ca4c6d",
+      "name": "Send Down Alert"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1511218427916714016/Sq25SLTgJluENRb2xXuxGJxDMzMf_kPBGlZb1UI3I85BPMayEI8SrMPDYu7UGYDAQyDY",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "=✅ Conduit app is UP | Status: {{ $json.statusCode }} | Response Time: {{ $json.responseTime }}ms | Checked: {{ $json.checkedAt }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        784,
+        96
+      ],
+      "id": "0a2565ff-f71d-484c-bf34-e518ce8ce425",
+      "name": "Log OK Status"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        208
+      ],
+      "id": "bfaad94f-2437-42b2-bed3-ba36943e7fea",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1511218427916714016/Sq25SLTgJluENRb2xXuxGJxDMzMf_kPBGlZb1UI3I85BPMayEI8SrMPDYu7UGYDAQyDY",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "❌ Uptime Monitor workflow itself crashed! Check n8n immediately."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1584,
+        208
+      ],
+      "id": "6017a4a9-5acf-4399-a364-d43b6404faa8",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aa88768e-930f-4116-8cb7-8a326a0291b1",
+              "leftValue": "={{ $json.responseTime }}",
+              "rightValue": 3000,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        992,
+        96
+      ],
+      "id": "ae0823f5-14b4-4817-a732-35129119a9ec",
+      "name": "Is Slow!"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1511218427916714016/Sq25SLTgJluENRb2xXuxGJxDMzMf_kPBGlZb1UI3I85BPMayEI8SrMPDYu7UGYDAQyDY",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content ",
+              "value": "=⚠️ Conduit app is SLOW! Response time: {{ $json.responseTime }}ms (over 3 seconds) | Checked: {{ $json.checkedAt }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1216,
+        80
+      ],
+      "id": "4a479f78-1603-4026-92cd-d7dda7aaf842",
+      "name": "Send Slow Alert"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Ping Conduit App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ping Conduit App": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "Is Site Down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Site Down": {
+      "main": [
+        [
+          {
+            "node": "Send Down Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log OK Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log OK Status": {
+      "main": [
+        [
+          {
+            "node": "Is Slow!",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Slow!": {
+      "main": [
+        [
+          {
+            "node": "Send Slow Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "31f3263c-b6d3-4a34-b133-90dbe9f37df5",
+  "meta": {
+    "instanceId": "17dd4f9705f789b20884cfa31c9e0bda618462220255a72fb603b023b4c56a58"
+  },
+  "id": "yUL3XiOsMeKdvHTz",
+  "tags": []
+}
